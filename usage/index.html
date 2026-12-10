@@ -590,23 +590,33 @@
 
 <h2 id="how-it-works">How it works</h2>
 <p>This plugin searches for <code>mailto:</code> strings in href attributes and all plain text
-email addresses in html output. However, only email addresses like
+email addresses in HTML output. However, only email addresses like
 <code>user@host.com</code> are matched, while <code>Tog@ther</code> is left untouched.</p>
 <p>Matches of all plain text emails and email links will be replaced with span
-elements containing only a note to enable javascript. Then email addresses and
-original link text are encrypted and stored in javascript variables. Decryption
+elements containing only a note to enable JavaScript. Then email addresses and
+original link text are encrypted and stored in JavaScript variables. Decryption
 routines triggered by the browser on the <code>window.onload</code> event are located in
 the <code>emo.js</code> script file. Optionally, the CSS class <code>emo_address</code> can be used to
 configure the appearance of email links.</p>
-<p>It is still believed that hexadecimal or unicode encoding prevents spambots from
+<p>It is still believed that hexadecimal or Unicode encoding prevents spambots from
 finding your email address. Nevertheless, encoded email address harvesters are
 on their way. Unlike other obfuscation plugins, this one uses real encryption
-instead of an outdated and overused hack like hexadecimal or unicode encoding
+instead of an outdated and overused hack like hexadecimal or Unicode encoding
 (not encryption) of email addresses. It also hides all traces of href attributes
 as well as <code>mailto:</code> strings and <code>@</code> characters from spambots.</p>
-<p>The plugin does not change addresses inside <code>&lt;form&gt;</code> tags. So submitted and not
-validated forms will not break. Sections between <code>&lt;!-- emo-exclude --&gt;</code> and
-<code>&lt;!-- /emo-exclude --&gt;</code> are excluded from substitution.</p>
+<p>The plugin only changes addresses in the content of the <code>&lt;body&gt;</code> tag. The
+addresses in the <code>&lt;head&gt;</code> stay unchanged and a content without a <code>&lt;body&gt;</code> tag
+(e.g. a fragment) is not changed at all. The plugin does not change addresses
+inside <code>&lt;form&gt;</code>, <code>&lt;script&gt;</code> and <code>&lt;textarea&gt;</code> tags and in the attributes of a tag
+(e.g. <code>alt</code> or <code>value</code>) either. So submitted and not validated forms, JSON-LD,
+inline scripts and attribute values will not break. Sections between <code>&lt;!--
+emo-exclude --&gt;</code> and <code>&lt;!-- /emo-exclude --&gt;</code> are excluded from substitution.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><code>mailto:</code> links are only found if the address in the <code>href</code> attribute is
+quoted (<code>href="mailto:user@host.com"</code>). An unquoted <code>href=mailto:user@host.com</code>
+stays unchanged and the address remains readable in the HTML output.</p>
+</div>
 <p>If the <code>No javascript</code> message contains a number, a link to a MODX resource with
 that ID is generated. For example, this can point to a resource with a contact
 form.</p>
@@ -784,9 +794,12 @@ used. Also, the UTF-8 characters must be <a href="https://en.wikipedia.org/wiki/
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
+    
       <script src="../assets/javascripts/bundle.9e76c64c.min.js"></script>
       
       
     
+    <script src="../assets/javascripts/toc-toggle.js"></script>
+
   </body>
 </html>

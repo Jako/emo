@@ -10,4 +10,4 @@ _packages/*.*
 node_modules/
 core/components/*/vendor/
 site/
-test/
+.phpunit.result.cache

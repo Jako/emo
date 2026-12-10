@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bc6b5f23be9538f66a88101df05aecd2",
+    "content-hash": "556fae9dccd43d6b822386a8e8e3947b",
     "packages": [
         {
             "name": "arubacao/tld-checker",

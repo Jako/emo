@@ -30,7 +30,12 @@ class OnWebPagePrerender extends Plugin
             $this->modx->setPlaceholder('emo_addresses', $this->emo->options['addrArray']);
             // regClientScript and replacing in resource output because regClientScript is not executed in OnWebPagePrerender, but another plugin could use it.
             $this->modx->regClientScript($script);
-            $this->modx->resource->_output = preg_replace('~(</body[^>]*>)~i', $script . "\n" . '\1', $this->modx->resource->_output);
+            // The script is inserted before the last closing body tag (not with preg_replace, that interprets $ and \ in the script)
+            $output = $this->modx->resource->_output;
+            $bodyEnd = strripos($output, '</body');
+            if ($bodyEnd !== false) {
+                $this->modx->resource->_output = substr_replace($output, $script . "\n", $bodyEnd, 0);
+            }
         }
     }
 }

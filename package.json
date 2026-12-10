@@ -4,7 +4,7 @@
   "description": "E-Mail Obfuscation with Javascript",
   "author": "Thomas Jakobi <office@treehillstudio.com>",
   "private": true,
-  "version": "1.9.3",
+  "version": "1.9.4",
   "phpversion": "7.2",
   "modxversion": "2.6",
   "startYear": "2011",
@@ -12,14 +12,15 @@
     "build": "node build.js",
     "build:bump": "node build.js bump",
     "build:scripts": "node build.js scripts",
-    "build:sass": "node build.js sass"
+    "build:sass": "node build.js sass",
+    "test:js": "node --test test/js/emo.test.js"
   },
   "devDependencies": {
-    "autoprefixer": "^10.6.1",
-    "cssnano": "^9.9.0",
-    "postcss": "^8.5.31",
-    "sass": "^1.105.2",
-    "terser": "^5.51.2"
+    "autoprefixer": "^10.7.1",
+    "cssnano": "^10.1.1",
+    "postcss": "^8.5.34",
+    "sass": "^1.109.0",
+    "terser": "^5.51.4"
   },
   "browserslist": [
     "> 1%",

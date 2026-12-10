@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.4] - 2026-12-10
+
+### Changed
+
+- Replace the email addresses only in the content of the body tag and not in the head. A content without a body tag is not changed
+- Don't replace email addresses inside script and textarea tags and in the attributes of a tag
+
+### Fixed
+
+- Insert the script block before the last closing body tag without interpreting `$` and `\` in the script as replacement references
+- Obfuscate email addresses with non-ASCII characters (e.g. `info@müller.de` or `почта@пример.рф`)
+- Match the form tags case-insensitive when excluding them from the replacement
+- Obfuscate mailto links with a query string (e.g. `?subject=`) and a link text that is not an email address, instead of breaking the link
+- Use the email address as link text of a mailto link with an empty link text
+- Don't log the suppressed open_basedir warnings of Composer during the installation
+
 ## [1.9.3] - 2026-10-20
 
 ### Changed
@@ -158,7 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Bugfix: Don't escape html special chars in linktext
+- Bugfix: Don't escape HTML special chars in linktext
 
 ## [1.5.3] - 2016-01-10
 

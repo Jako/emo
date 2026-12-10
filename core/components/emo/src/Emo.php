@@ -32,6 +32,16 @@ class Emo
     private const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
     /**
+     * The pattern of an email address in a text
+     */
+    private const EMAIL_PATTERN = '#([\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}.-]+\.\p{L}{2,})#iu';
+
+    /**
+     * The pattern of a tag, that respects the quoted attribute values
+     */
+    private const TAG_PATTERN = '#(</?[a-z](?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>)#iu';
+
+    /**
      * The markers of an excluded content part
      */
     private const EXCLUDE_START = '<!-- emo-exclude -->';
@@ -59,7 +69,7 @@ class Emo
      * The version
      * @var string $version
      */
-    public $version = '1.9.3';
+    public $version = '1.9.4';
 
     /**
      * The class options
@@ -164,7 +174,9 @@ class Emo
      */
     private function encodeLink(array $matches): string
     {
-        $isEmail = Validator::endsWithTld($matches[1]) || (!empty($matches[2]) && Validator::endsWithTld($matches[2]));
+        // The href of a mailto link can have a query string (e.g. ?subject=...) or several addresses
+        $hrefAddress = strtok($matches[1], '?');
+        $isEmail = Validator::endsWithTld($hrefAddress) || (!empty($matches[2]) && Validator::endsWithTld($matches[2]));
         if (!$isEmail) {
             return $matches[0];
         }
@@ -178,7 +190,7 @@ class Emo
 
         // Link without a linktext: insert email address as text part
         $address = $matches[1];
-        $text = $matches[2] ?? $address;
+        $text = (isset($matches[2]) && $matches[2] !== '') ? $matches[2] : $hrefAddress;
 
         // Extract existing classes
         $classes = '';
@@ -211,6 +223,23 @@ class Emo
     }
 
     /**
+     * Replace the matches of a pattern by the encrypted links
+     *
+     * @param string $pattern The pattern.
+     * @param string $subject The subject.
+     * @return string The subject with encrypted emails or the unchanged subject, if the pattern failed
+     */
+    private function encodePattern(string $pattern, string $subject): string
+    {
+        $result = preg_replace_callback($pattern, [$this, 'encodeLink'], $subject);
+        if ($result === null || preg_last_error()) {
+            $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The rendered resource content could not be processed (invalid characters or too complex).', '', 'obfuscateEmail');
+            return $subject;
+        }
+        return $result;
+    }
+
+    /**
      * Replace the email strings in a content part
      *
      * @param string $part The content part.
@@ -218,19 +247,63 @@ class Emo
      */
     private function encodePart(string $part): string
     {
-        $patterns = [
-            '#<a[^>]*mailto:([^\'"]+)[\'"][^>]*>(.*?)</a>#ius',
-            '#([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})#iu'
-        ];
-        $result = $part;
-        foreach ($patterns as $pattern) {
-            $result = preg_replace_callback($pattern, [$this, 'encodeLink'], $result);
-            if (preg_last_error()) {
-                $result = $part;
-                $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The rendered resource content contains invalid characters.', '', 'obfuscateEmail');
-            }
+        // The mailto links are replaced as a whole
+        $result = $this->encodePattern('#<a[^>]*mailto:([^\'"]+)[\'"][^>]*>(.*?)</a>#ius', $part);
+
+        // The other email strings are only replaced in the text between the tags, not in the attributes of a tag
+        $parts = preg_split(self::TAG_PATTERN, $result, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The rendered resource content could not be processed (invalid characters or too complex).', '', 'obfuscateEmail');
+            return $result;
         }
-        return $result;
+        $output = '';
+        foreach ($parts as $index => $text) {
+            $output .= ($index % 2) ? $text : $this->encodePattern(self::EMAIL_PATTERN, $text);
+        }
+        return $output;
+    }
+
+    /**
+     * Split the content in the part before the body content, the body content and the part after it.
+     * A content without a body (e.g. a fragment) has no body content.
+     *
+     * @param string $content The content.
+     * @return array The part before the body content, the body content and the part after it
+     */
+    private function splitBody(string $content): array
+    {
+        if (!preg_match('#<body\b[^>]*>#i', $content, $match, PREG_OFFSET_CAPTURE)) {
+            return [$content, '', ''];
+        }
+        $start = $match[0][1] + strlen($match[0][0]);
+        $end = strripos($content, '</body');
+        if ($end === false || $end < $start) {
+            return [$content, '', ''];
+        }
+        return [substr($content, 0, $start), substr($content, $start, $end - $start), substr($content, $end)];
+    }
+
+    /**
+     * Replace the email strings in the body content, except in the excluded elements
+     *
+     * @param string $body The body content.
+     * @return string The body content with encrypted emails
+     */
+    private function encodeBody(string $body): string
+    {
+        // Exclude form, script, textarea and emo-exclude parts. The delimiters are captured, so the excluded parts have odd indexes.
+        $splitEx = '#(<form\b.*?</form\s*>|<script\b.*?</script\s*>|<textarea\b.*?</textarea\s*>|' .
+            preg_quote(self::EXCLUDE_START, '#') . '.*?' . preg_quote(self::EXCLUDE_END, '#') . ')#ius';
+        $parts = preg_split($splitEx, $body, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            $this->modx->log(xPDO::LOG_LEVEL_ERROR, 'The rendered resource content contains invalid characters.', '', 'obfuscateEmail');
+            return $body;
+        }
+        $output = '';
+        foreach ($parts as $index => $part) {
+            $output .= ($index % 2) ? $part : $this->encodePart($part);
+        }
+        return $output;
     }
 
     /**
@@ -271,14 +344,9 @@ class Emo
             $starttime = microtime(true);
         }
 
-        // Exclude form and emo-exclude tags
-        $splitEx = '#((?:<form|' . self::EXCLUDE_START . ').*?(?:</form>|' . self::EXCLUDE_END . '))#ius';
-        $parts = preg_split($splitEx, $content, -1, PREG_SPLIT_DELIM_CAPTURE);
-        $output = '';
-        foreach ($parts as $part) {
-            $excluded = strpos($part, '<form') === 0 || strpos($part, self::EXCLUDE_START) === 0;
-            $output .= $excluded ? $part : $this->encodePart($part);
-        }
+        // Only the content of the body is processed; a content without a body is not changed
+        [$before, $body, $after] = $this->splitBody($content);
+        $output = $before . $this->encodeBody($body) . $after;
         $output = str_replace([self::EXCLUDE_START, self::EXCLUDE_END], '', $output);
 
         // Script block
